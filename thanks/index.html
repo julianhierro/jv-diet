@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Your Meal Plans | Jacked Vegans</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="../assets/icon.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="../assets/pixel.js?v=1"></script>
+<style>
+:root{--g:#2a9d47;--gd:#1f7a37;--hl:#c8f5b4;--ink:#141614;--mut:#5b6159;--line:#e4e7e1;--bg:#fafaf6}
+*{box-sizing:border-box;margin:0}
+body{min-height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+.top{background:#000;height:64px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.top img{height:132px;width:auto;display:block}
+main{max-width:520px;margin:0 auto;padding:40px 18px 60px;text-align:center}
+h1{font-size:clamp(30px,8vw,40px);font-weight:900;letter-spacing:-.02em;line-height:1.1;margin:0 0 12px}
+.hl{background:linear-gradient(transparent 12%,var(--hl) 12%,var(--hl) 92%,transparent 92%);padding:0 .12em}
+p{color:var(--mut);margin:0 0 18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px 20px;margin:22px 0;box-shadow:0 12px 30px rgba(0,0,0,.06)}
+.card img{width:44%;max-width:170px;height:auto;border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,.16);margin:0 auto 16px;display:block}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border-radius:999px;padding:18px 24px;font-size:17px;font-weight:800;background:var(--g);color:#fff;box-shadow:0 8px 22px rgba(42,157,71,.28);text-decoration:none}
+.btn:hover{background:var(--gd)}
+.yours{display:inline-block;background:#f0faf2;border:1px solid #cfe9d5;border-radius:999px;padding:6px 14px;font-weight:700;margin-bottom:14px;color:var(--gd)}
+.spin{width:36px;height:36px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--g);margin:30px auto;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+a.back{color:var(--gd);font-weight:700}
+</style>
+</head>
+<body>
+<header class="top"><img src="../assets/cover.png" alt="Jacked Vegans" width="264" height="132"></header>
+<main>
+  <div id="wait"><div class="spin"></div><p>Checking your payment…</p></div>
+
+  <div id="ok" hidden>
+    <h1>Your <span class="hl">meal plans</span></h1>
+    <p id="sent">We also emailed you the download link.</p>
+    <div class="card">
+      <img src="../assets/mp/meal-plan-1400.jpg" alt="15 High Protein Vegan Meal Plans" width="170" height="220">
+      <div class="yours" id="lvl" hidden></div>
+      <a class="btn" id="dl" href="#" target="_blank" rel="noopener">Download 15 High Protein Vegan Meal Plans</a>
+    </div>
+    <p><a class="back" href="../">← Back to my diet</a></p>
+  </div>
+
+  <div id="bad" hidden>
+    <h1>We couldn't confirm your payment</h1>
+    <p>If you paid, check your email for the download link, or reply to any of our emails and we'll sort it out.</p>
+    <p><a class="back" href="../">← Back to my diet</a></p>
+  </div>
+</main>
+<script>
+(async () => {
+  const $ = (id) => document.getElementById(id), s = new URLSearchParams(location.search).get("s") || "";
+  const LEVELS = [1400, 1700, 2000, 2200, 2500];
+  let j = { paid: false };
+  for (let i = 0; i < 4 && !j.paid; i++) {          // the payment can take a moment to settle
+    try { j = await (await fetch("https://challenge.jackedvegans.com/api/meal-order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ s }) })).json(); } catch (e) {}
+    if (!j.paid) await new Promise((r) => setTimeout(r, 1500));
+  }
+  $("wait").hidden = true;
+  if (!j.paid) { $("bad").hidden = false; return; }
+  $("ok").hidden = false;
+  $("dl").href = j.downloads[0].url;
+  if (j.kcal) { const c = +j.kcal, l = LEVELS.reduce((a, b) => (Math.abs(b - c) < Math.abs(a - c) ? b : a)); $("lvl").textContent = "Your calorie level: " + l.toLocaleString("en-US") + " calories"; $("lvl").hidden = false; }
+  /* Meta Purchase, browser half (the server sends the same event id, so Meta counts it once) */
+  try { const k = "jv_diet_px_" + j.id; if (window.fbq && !localStorage.getItem(k)) { fbq("track", "Purchase", { value: j.amount, currency: "USD", content_ids: ["meal"], content_type: "product" }, { eventID: j.id }); localStorage.setItem(k, "1"); } } catch (e) {}
+  try { const u = "https://jv-dashboard-chi.vercel.app/api/pageview?p=diet&e=purchase&v=" + encodeURIComponent(localStorage.getItem("jv_vid") || ""); if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) (navigator.sendBeacon && navigator.sendBeacon(u)) || (new Image().src = u); } catch (e) {}
+})();
+</script>
+</body>
+</html>
